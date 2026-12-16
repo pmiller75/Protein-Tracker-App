@@ -1,7 +1,10 @@
 from flask import Blueprint, request, jsonify
 from proteintracker.extensions import db
 from proteintracker.models import User
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask import current_app
+from datetime import datetime, timedelta, timezone
+import jwt
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -78,3 +81,66 @@ def register():
         "email": new_user.email,
         "created_at": new_user.created_at.isoformat()
     }), 201
+
+@auth_bp.post("/login")
+def login():
+    data = request.get_json(silent=True)
+
+    # 1. Validate request body
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "invalid_request",
+            "message": "Request body must be JSON."
+        }), 400
+
+    email = data.get("email")
+    password = data.get("password")
+
+    # 2. Validate required fields
+    if not isinstance(email, str) or not email.strip():
+        return jsonify({
+            "error": "invalid_credentials",
+            "message": "Invalid email or password."
+        }), 401
+
+    if not isinstance(password, str) or not password:
+        return jsonify({
+            "error": "invalid_credentials",
+            "message": "Invalid email or password."
+        }), 401
+
+    # 3. Normalize email
+    email = email.strip().lower()
+
+    # 4. Look up user
+    user = User.query.filter_by(email=email).first()
+
+    # 5. Check password
+    if not user or not check_password_hash(user.password_hash, password):
+        return jsonify({
+            "error": "invalid_credentials",
+            "message": "Invalid email or password."
+        }), 401
+
+    # 6. Build JWT expiration
+    lifetime = current_app.config["JWT_ACCESS_TOKEN_LIFETIME_MINUTES"]
+
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=lifetime)
+
+    # 7. Build JWT payload
+    payload = {
+    "sub": str(user.id),
+    "role": user.role,
+    "exp": expires_at
+}
+    # 8. Sign JWT
+    access_token = jwt.encode(
+        payload,
+        current_app.config["JWT_SECRET"],
+        algorithm="HS256"
+    )
+
+    # 9. Return token
+    return jsonify({
+        "access_token": access_token
+    }), 200

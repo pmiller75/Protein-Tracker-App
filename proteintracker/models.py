@@ -1,4 +1,3 @@
-
 from datetime import datetime, timezone
 
 from proteintracker.extensions import db
@@ -28,6 +27,11 @@ class FoodEntry(db.Model):
 
     notes = db.Column(db.Text, nullable=True)
 
+    user = db.relationship(
+        "User",
+        back_populates="food_entries"
+    )
+
 
 class User(db.Model):
     __tablename__ = "users"
@@ -55,6 +59,11 @@ class User(db.Model):
         db.String(20),
         nullable=False,
         default="user"
+    )
+
+    food_entries = db.relationship(
+        "FoodEntry",
+        back_populates="user"
     )
 
     def __repr__(self):
