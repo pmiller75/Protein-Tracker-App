@@ -59,16 +59,33 @@ class ProductionConfig(BaseConfig):
                 "SECRET_KEY and JWT_SECRET must be different."
             )
 
+        if len(app.config["SECRET_KEY"]) < 32:
+            raise RuntimeError(
+                "SECRET_KEY must contain at least 32 characters."
+            )
+
+        if len(app.config["JWT_SECRET"]) < 32:
+            raise RuntimeError(
+                "JWT_SECRET must contain at least 32 characters."
+            )
+
         database_url = app.config["SQLALCHEMY_DATABASE_URI"]
 
         if database_url.startswith("postgresql://"):
-            app.config["SQLALCHEMY_DATABASE_URI"] = (
-                database_url.replace(
-                    "postgresql://",
-                    "postgresql+psycopg://",
-                    1
-                )
+            database_url = database_url.replace(
+                "postgresql://",
+                "postgresql+psycopg://",
+                1
             )
+
+        if not database_url.startswith(
+            "postgresql+psycopg://"
+        ):
+            raise RuntimeError(
+                "Production requires a PostgreSQL database."
+            )
+
+        app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 
 
 config_map = {
@@ -76,6 +93,8 @@ config_map = {
     "testing": TestingConfig,
     "production": ProductionConfig,
 }
+
+
 
 
 

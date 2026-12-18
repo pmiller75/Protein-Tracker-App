@@ -1,8 +1,9 @@
 
 from flask import Flask
+import os
 
 from proteintracker.extensions import db, migrate
-from proteintracker.routes.main import bp
+from proteintracker.routes import bp
 from proteintracker.routes.users import users_bp
 from proteintracker.auth import auth_bp
 from proteintracker.food_entries_api import food_entries_bp
@@ -11,7 +12,10 @@ from proteintracker import models
 from config import config_map
 
 
-def create_app(config_name="development"):
+def create_app(config_name=None):
+    if config_name is None:
+        config_name = os.getenv("FLASK_CONFIG", "development")
+
     app = Flask(__name__)
 
     config_class = config_map[config_name]
@@ -31,4 +35,3 @@ def create_app(config_name="development"):
     app.register_blueprint(food_entries_bp, url_prefix="/api")
 
     return app
-

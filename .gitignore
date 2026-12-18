@@ -3,3 +3,7 @@
 __pycache__/
 *.pyc
 instance/
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
