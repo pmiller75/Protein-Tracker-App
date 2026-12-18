@@ -1,7 +1,12 @@
+
 from functools import wraps
 
 import jwt
+
 from flask import request, jsonify, current_app, g
+
+from proteintracker.models import User
+from proteintracker.extensions import db
 
 
 def require_auth(f):
@@ -72,10 +77,20 @@ def require_auth(f):
                 "message": "Token contains an invalid user identity."
             }), 401
 
-        # 5. Store authenticated user ID
-        g.current_user_id = user_id
+        # 5. Verify user still exists
+        user = db.session.get(User, user_id)
 
-        # 6. Continue to original route
+        if user is None:
+            return jsonify({
+                "error": "user_not_found",
+                "message": "User account no longer exists."
+            }), 401
+
+        # 6. Store authenticated user
+        g.current_user = user
+        g.current_user_id = user.id
+
+        # 7. Continue to original route
         return f(*args, **kwargs)
 
     return decorated

@@ -11,7 +11,7 @@ users_bp = Blueprint("users", __name__)
 @require_auth
 def get_my_profile():
     # Load the authenticated patient
-    user = User.query.get(g.current_user_id)
+    user = g.current_user
 
     # Check that the user exists
     if not user:

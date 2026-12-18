@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    image: proteintracker
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: "postgresql+psycopg://proteintracker_user:dev_password_123@db:5432/proteintracker_db"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: proteintracker_user
+      POSTGRES_PASSWORD: dev_password_123
+      POSTGRES_DB: proteintracker_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proteintracker_user -d proteintracker_db"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  db_data:

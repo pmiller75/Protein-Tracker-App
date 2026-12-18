@@ -1,9 +1,9 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from proteintracker.extensions import db
 from proteintracker.models import User
-from werkzeug.security import generate_password_hash, check_password_hash
-from flask import current_app
 from datetime import datetime, timedelta, timezone
+from sqlalchemy.exc import IntegrityError
+from werkzeug.security import check_password_hash
 import jwt
 
 auth_bp = Blueprint("auth", __name__)
@@ -64,13 +64,8 @@ def register():
         }), 409
 
     # 8. Hash password
-    hashed_password = generate_password_hash(password)
-
-    # 9. Create user
-    new_user = User(
-        email=email,
-        password_hash=hashed_password
-    )
+    new_user = User(email=email)
+    new_user.set_password(password)
 
     db.session.add(new_user)
     db.session.commit()
@@ -130,10 +125,11 @@ def login():
     # 7. Build JWT payload
     payload = {
     "sub": str(user.id),
-    "role": user.role,
+    "iat": datetime.now(timezone.utc),
     "exp": expires_at
 }
-    # 8. Sign JWT
+
+    # 8. Sign JWT.                                                      
     access_token = jwt.encode(
         payload,
         current_app.config["JWT_SECRET"],
