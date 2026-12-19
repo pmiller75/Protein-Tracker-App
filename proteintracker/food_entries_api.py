@@ -361,11 +361,14 @@ def delete_food_entry(entry_id):
         db.session.commit()
 
     except Exception:
+        import logging
+
+        logging.exception("FoodEntry creation failed")
         db.session.rollback()
 
         return jsonify({
             "error": "database_error",
-            "message": "Could not delete food entry."
+            "message": "Could not create food entry."
         }), 500
 
     # 5. Return 204 No Content
